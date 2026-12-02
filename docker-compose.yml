@@ -1,0 +1,38 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    init: true
+    restart: unless-stopped
+    environment:
+      SENTINELFLOW_DB: /app/data/sentinelflow.sqlite3
+      SENTINELFLOW_API_TOKEN: ${SENTINELFLOW_API_TOKEN:-}
+      SENTINELFLOW_ORIGINS: ${SENTINELFLOW_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}
+      SENTINELFLOW_ALLOW_PRIVATE_LLM: ${SENTINELFLOW_ALLOW_PRIVATE_LLM:-0}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://api.openai.com/v1}
+      LLM_MODEL: ${LLM_MODEL:-gpt-4o-mini}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+    volumes:
+      - sentinel-data:/app/data
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m,mode=1777
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 96
+    mem_limit: 1536m
+    cpus: 2
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:8080"
+    security_opt: [no-new-privileges:true]
+volumes:
+  sentinel-data:
